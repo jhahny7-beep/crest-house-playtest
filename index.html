@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="실리아투스 : 크레스티드 게코 키우기 — 나만의 게코 섬에서 도마뱀 키우기, 모프 브리딩, 힐링 테라리움 가꾸기">
+<title>실리아투스 : 크레스티드 게코 키우기 (플레이테스트)</title>
+<link rel="icon" type="image/png" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="preload" as="image" href="gate-goddess-islet.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --forest-deep: #0f241c;
+  --wood-dark: #3b2212;
+  --wood-mid: #6e4222;
+  --wood-hi: #b57b45;
+  --parchment: #f7f0dc;
+  --parchment-soft: #ede2c6;
+  --ink: #2c1b0e;
+  --muted: #614b36;
+  --gold: #a96310;
+  --amber-top: #f7c956;
+  --amber-bot: #dc9221;
+  --danger: #9e2a1e;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--forest-deep);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  touch-action: none;
+}
+#canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  transform-origin: center center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#canvas.ready {
+  opacity: 1;
+}
+#canvas.instant {
+  transition: none;
+  opacity: 1;
+}
+#canvas:focus {
+  outline: none;
+}
+#sanctuary-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  background: #08161f;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 240ms;
+}
+#sanctuary-backdrop.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+#sanctuary-backdrop.dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+#sanctuary-loader {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  overflow: hidden;
+  background: #08161f;
+  transform-origin: center center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 240ms;
+}
+#sanctuary-loader.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+#sanctuary-loader.dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+#sanctuary-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.sanctuary-logo {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 240px;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(2px 4px 0 rgba(3, 13, 20, 0.62));
+}
+#sanctuary-load-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: 380px;
+  pointer-events: none;
+  text-align: center;
+}
+#sanctuary-status {
+  height: 22px;
+  line-height: 22px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #eaf6fa;
+  text-shadow: 0 2px 0 rgba(3, 13, 20, 0.85);
+  margin-bottom: 8px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+#sanctuary-track {
+  width: 100%;
+  height: 3px;
+  background: rgba(191, 240, 255, 0.22);
+  overflow: hidden;
+}
+#sanctuary-fill {
+  width: 0%;
+  height: 100%;
+  background: #ffd984;
+}
+#gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, rgba(13, 28, 22, 0.34) 0%, rgba(13, 28, 22, 0.52) 55%, rgba(11, 22, 17, 0.78) 100%),
+    url("gate-bg.jpg") center 42% / cover no-repeat,
+    var(--forest-deep);
+  touch-action: manipulation;
+  overflow-y: auto;
+}
+#gate.hidden {
+  display: none;
+}
+.brand-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 440px;
+}
+.brand-logo {
+  width: min(312px, 74vw);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 16px rgba(10, 20, 14, 0.55));
+}
+.wood-card {
+  width: min(100%, 400px);
+  max-width: calc(100vw - 32px);
+  background: rgba(247, 240, 220, 0.96);
+  border: 3px solid var(--wood-dark);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 2px var(--wood-hi),
+    inset 0 0 0 4px rgba(110, 66, 34, 0.24),
+    0 18px 40px rgba(8, 18, 14, 0.48);
+  padding: 24px 24px 20px;
+  text-align: left;
+}
+.wood-card.shake {
+  animation: shake 280ms ease;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.subtitle {
+  margin: 0 0 18px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.field-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+input[type="password"], input[type="text"] {
+  width: 100%;
+  height: 48px;
+  padding: 0 54px 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: #fffdf6;
+  border: 2px solid var(--wood-mid);
+  border-radius: 8px;
+  outline: none;
+  box-shadow: inset 0 1px 3px rgba(59, 34, 18, 0.08);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(169, 99, 16, 0.22);
+}
+.toggle-eye {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  min-width: 44px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.toggle-eye:hover {
+  color: var(--ink);
+  background: rgba(59, 34, 18, 0.06);
+}
+.btn-enter {
+  width: 100%;
+  height: 48px;
+  border: 2px solid var(--wood-dark);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--amber-top) 0%, var(--amber-bot) 100%);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 0 var(--wood-dark);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease;
+}
+.btn-enter:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.btn-enter:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 0 var(--wood-dark);
+}
+.btn-enter:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+.msg {
+  min-height: 20px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+  line-height: 1.45;
+}
+.msg.info {
+  color: var(--muted);
+}
+.progress-wrap {
+  display: none;
+  margin-top: 12px;
+}
+.progress-wrap.active {
+  display: block;
+}
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background: var(--parchment-soft);
+  border: 1.5px solid var(--wood-dark);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #6db83a 0%, #e6a82e 100%);
+  transition: width 120ms linear;
+}
+.progress-text {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.foot-note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(59, 34, 18, 0.16);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+@media (max-width: 440px) {
+  #gate {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .wood-card {
+    padding: 20px 18px 18px;
+  }
+}
+@media (max-height: 540px) {
+  #gate {
+    flex-direction: row;
+    gap: 24px;
+  }
+  .brand-logo {
+    width: min(240px, 34vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+#ch-safe-probe {
+  position: fixed;
+  top: 0; left: 0; width: 0; height: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+</style>
+</head>
+<body>
+<div id="ch-safe-probe" aria-hidden="true"></div>
+<canvas id="canvas">브라우저가 HTML5 Canvas를 지원하지 않습니다.</canvas>
+
+<div id="sanctuary-backdrop" aria-hidden="true"></div>
+<div id="sanctuary-loader" aria-live="polite" aria-label="실리아투스 로딩 중">
+  <canvas id="sanctuary-fx"></canvas>
+  <img class="sanctuary-logo" id="sanctuary-logo" src="gate-logo.png" alt="실리아투스 · 게코의 섬">
+  <div id="sanctuary-load-wrap">
+    <div id="sanctuary-status">성소의 이슬을 모으는 중 (0%)</div>
+    <div id="sanctuary-track"><div id="sanctuary-fill"></div></div>
+  </div>
+</div>
+
+<div id="gate">
+  <div class="brand-stage">
+    <img class="brand-logo" src="gate-logo.png" alt="실리아투스 · 게코의 섬">
+  </div>
+  <div class="wood-card" id="gate-card">
+    <h1>비공개 웹 플레이테스트 입장</h1>
+    <p class="subtitle">전달받은 암호를 입력하면 16:9 게코 섬 빌드가 바로 열립니다.</p>
+
+    <form id="unlock-form" autocomplete="off">
+      <div class="field-wrap">
+        <input id="pw-input" type="password" placeholder="암호 입력" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <button type="button" class="toggle-eye" id="toggle-eye" aria-label="비밀번호 보기">보기</button>
+      </div>
+      <button type="submit" class="btn-enter" id="enter-btn">게코 섬 입장하기</button>
+    </form>
+
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">준비 중...</div>
+    </div>
+    <div class="msg" id="msg" role="alert"></div>
+
+    <div class="foot-note">
+      1일차부터 시작 · 이 브라우저에 자동 저장 (PC · 모바일 16:9)<br>
+      설정에서 1일차 초기화 및 테스트 버전 전환이 가능합니다.
+    </div>
+  </div>
+</div>
+
+<script>
+// Track all WebAudio contexts (including Godot's internal Emscripten AudioContext) so
+// iOS Safari / virtual-landscape trusted gestures reliably unlock audio before event remapping.
+(function () {
+  const tracked = [];
+  window.__chAudioContexts = tracked;
+  function wrapAudioCtx(Ctor) {
+    if (!Ctor || Ctor.__chWrapped) return Ctor;
+    const Wrapped = function (...args) {
+      const ctx = new Ctor(...args);
+      tracked.push(ctx);
+      return ctx;
+    };
+    Wrapped.prototype = Ctor.prototype;
+    Object.setPrototypeOf(Wrapped, Ctor);
+    Wrapped.__chWrapped = true;
+    return Wrapped;
+  }
+  if (window.AudioContext) window.AudioContext = wrapAudioCtx(window.AudioContext);
+  if (window.webkitAudioContext) window.webkitAudioContext = wrapAudioCtx(window.webkitAudioContext);
+  window.__chResumeAudio = function () {
+    for (let i = 0; i < tracked.length; i++) {
+      const ctx = tracked[i];
+      if (ctx && ctx.state && ctx.state !== "running" && typeof ctx.resume === "function") {
+        try { ctx.resume().catch(function () {}); } catch (_e) {}
+      }
+    }
+  };
+})();
+</script>
+<script src="index.js"></script>
+<script>
+(function () {
+  const PLAYTEST_META = {"salt":"nvV8el69CkZ8tJlCniT10A==","iterations":600000,"canaryIv":"P6ZPE0Q0Q6P96V1/","canaryCt":"Xd1ceoeTtR6h09ZK97u86H7nZZ0Xy3WFdh70KW/IO1CcD43EjdilWuAV","encSize":18097048,"pckSize":18097000,"wasmSize":39514754,"buildId":"a681b97178-1797093496"};
+  const GODOT_CONFIG = {
+    "args": ["--main-pack", "index.pck"],
+    "canvasResizePolicy": 0,
+    "emscriptenPoolSize": 8,
+    "ensureCrossOriginIsolationHeaders": false,
+    "executable": "index",
+    "experimentalVK": true,
+    "fileSizes": {
+      "index.pck": PLAYTEST_META.pckSize,
+      "index.wasm": PLAYTEST_META.wasmSize
+    },
+    "focusCanvas": true,
+    "gdextensionLibs": [],
+    "godotPoolSize": 4
+  };
+
+  const gate = document.getElementById("gate");
+  const card = document.getElementById("gate-card");
+  const form = document.getElementById("unlock-form");
+  const pwInput = document.getElementById("pw-input");
+  const toggleEye = document.getElementById("toggle-eye");
+  const enterBtn = document.getElementById("enter-btn");
+  const msgEl = document.getElementById("msg");
+  const progressWrap = document.getElementById("progress-wrap");
+  const progressFill = document.getElementById("progress-fill");
+  const progressText = document.getElementById("progress-text");
+  const canvas = document.getElementById("canvas");
+  const sanctuaryBackdrop = document.getElementById("sanctuary-backdrop");
+  const sanctuaryLoader = document.getElementById("sanctuary-loader");
+  const sanctuaryFx = document.getElementById("sanctuary-fx");
+  const sanctuaryLogo = document.getElementById("sanctuary-logo");
+  const sanctuaryLoadWrap = document.getElementById("sanctuary-load-wrap");
+  const sanctuaryStatus = document.getElementById("sanctuary-status");
+  const sanctuaryFill = document.getElementById("sanctuary-fill");
+  const sanctuaryCtx = sanctuaryFx ? sanctuaryFx.getContext("2d") : null;
+
+  // Preload 16-bit Goddess Sanctuary Islet so transition after password is instant (0ms pop-in)
+  const goddessImg = new Image();
+  let goddessReady = false;
+  goddessImg.onload = function () { goddessReady = true; };
+  goddessImg.src = "gate-goddess-islet.png";
+
+  // Deterministic Concept B sanctuary motes & background starfield
+  const sanctuaryMotes = [];
+  const sanctuaryStars = [];
+  (function () {
+    let s = 20261201;
+    function nextRand() {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    }
+    for (let i = 0; i < 28; i++) {
+      sanctuaryMotes.push({
+        u: nextRand(),
+        v: nextRand(),
+        sz: 2.0 + nextRand() * 2.5,
+        spd: 0.018 + nextRand() * 0.030,
+        ph: nextRand() * Math.PI * 2,
+        warm: (i % 4 === 0)
+      });
+    }
+    for (let i = 0; i < 42; i++) {
+      sanctuaryStars.push({
+        u: nextRand(),
+        v: nextRand(),
+        ph: nextRand() * Math.PI * 2,
+        sz: nextRand() > 0.65 ? 2 : 1.5
+      });
+    }
+  })();
+
+  let sanctuaryActive = false;
+  let sanctuaryRaf = 0;
+  let sanctuaryStartTs = 0;
+  let sanctuaryLastTs = 0;
+  let sanctuaryTargetPct = 0;
+  let sanctuaryDisplayPct = 0;
+  let sanctuaryCustomHint = "";
+  let sanctuaryHandoffDone = false;
+  let sanctuaryFallbackTimer = 0;
+  let gateHideTimer = 0;
+
+  function clampNum(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function smoothstepNum(e0, e1, x) {
+    const t = clampNum((x - e0) / Math.max(0.0001, e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function syncSanctuaryDom() {
+    if (!sanctuaryLoader) return;
+    sanctuaryLoader.style.left = canvas.style.left;
+    sanctuaryLoader.style.top = canvas.style.top;
+    sanctuaryLoader.style.width = stageW + "px";
+    sanctuaryLoader.style.height = stageH + "px";
+    sanctuaryLoader.style.transform = canvas.style.transform;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+    if (sanctuaryFx) {
+      const fw = Math.max(320, Math.round(stageW * dpr));
+      const fh = Math.max(180, Math.round(stageH * dpr));
+      if (sanctuaryFx.width !== fw || sanctuaryFx.height !== fh) {
+        sanctuaryFx.width = fw;
+        sanctuaryFx.height = fh;
+      }
+    }
+    if (sanctuaryLogo) {
+      const logoW = Math.round(clampNum(stageW * 0.225, 196, 292));
+      sanctuaryLogo.style.width = logoW + "px";
+    }
+    if (sanctuaryLoadWrap) {
+      const stripW = Math.round(clampNum(stageW * 0.44, 280, 420));
+      sanctuaryLoadWrap.style.width = stripW + "px";
+    }
+  }
+
+  function updateSanctuaryProgressUi(pctVal) {
+    const p = clampNum(pctVal / 100.0, 0, 1);
+    const pctInt = Math.round(p * 100);
+    const defaultHint = p < 0.45
+      ? "성소의 이슬을 모으는 중"
+      : (p < 0.88 ? "여신의 성소 공명 중" : "실리아투스 섬으로 건너가는 중");
+    const hint = sanctuaryCustomHint || defaultHint;
+    if (sanctuaryStatus) {
+      sanctuaryStatus.textContent = hint + " (" + pctInt + "%)";
+    }
+    if (sanctuaryFill) {
+      sanctuaryFill.style.width = (p * 100).toFixed(1) + "%";
+      const k = smoothstepNum(0.45, 0.95, p);
+      const r = Math.round(255 + (142 - 255) * k);
+      const g = Math.round(217 + (246 - 217) * k);
+      const b = Math.round(132 + (255 - 132) * k);
+      sanctuaryFill.style.background = "rgb(" + r + "," + g + "," + b + ")";
+    }
+  }
+
+  function drawSanctuaryWisps(ctx, cx, cy, isletW, isletH, t, res, frontHalf) {
+    const rx = isletW * 0.62;
+    const ry = isletH * 0.24;
+    const speed = 1.65 + res * 1.15;
+    for (let i = 0; i < 3; i++) {
+      const ang = t * speed + i * ((Math.PI * 2) / 3) + 0.35;
+      const sVal = Math.sin(ang);
+      if ((frontHalf && sVal < 0) || (!frontHalf && sVal >= 0)) continue;
+      const wx = cx + Math.cos(ang) * rx;
+      const wy = cy + sVal * ry - 6 + Math.sin(t * 3.1 + i) * 4;
+      for (let tr = 3; tr >= 1; tr--) {
+        const ta = ang - tr * 0.14;
+        const tx = cx + Math.cos(ta) * rx;
+        const ty = cy + Math.sin(ta) * ry - 6;
+        const taAlpha = 0.42 - tr * 0.11;
+        ctx.fillStyle = "rgba(173, 245, 255, " + taAlpha.toFixed(3) + ")";
+        ctx.fillRect(Math.round(tx - 2), Math.round(ty - 2), 4, 4);
+      }
+      const sk = 0.85 + 0.30 * Math.max(0, sVal);
+      ctx.fillStyle = "rgba(255, 230, 143, 0.32)";
+      ctx.beginPath();
+      ctx.arc(wx, wy, 10 * sk, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 245, 199, 0.78)";
+      ctx.beginPath();
+      ctx.arc(wx, wy, 5 * sk, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 245, 0.96)";
+      ctx.fillRect(Math.round(wx - 2), Math.round(wy - 2), 4, 4);
+    }
+  }
+
+  function renderSanctuaryFrame(nowTs) {
+    if (!sanctuaryActive) return;
+    if (!sanctuaryStartTs) {
+      sanctuaryStartTs = nowTs;
+      sanctuaryLastTs = nowTs;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (nowTs - sanctuaryLastTs) / 1000));
+    sanctuaryLastTs = nowTs;
+    const t = (nowTs - sanctuaryStartTs) / 1000;
+
+    // Smooth visual progress glide toward real download/decrypt progress
+    if (sanctuaryDisplayPct < sanctuaryTargetPct) {
+      sanctuaryDisplayPct = Math.min(
+        sanctuaryTargetPct,
+        sanctuaryDisplayPct + Math.max(12 * dt, (sanctuaryTargetPct - sanctuaryDisplayPct) * Math.min(1, dt * 8.5))
+      );
+    }
+    updateSanctuaryProgressUi(sanctuaryDisplayPct);
+
+    for (let i = 0; i < sanctuaryMotes.length; i++) {
+      const m = sanctuaryMotes[i];
+      m.v = (m.v - m.spd * dt + 1.0) % 1.0;
+    }
+
+    if (sanctuaryCtx && sanctuaryFx) {
+      const w = stageW;
+      const h = stageH;
+      const dpr = sanctuaryFx.width / Math.max(1, w);
+      const ctx = sanctuaryCtx;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = Math.round(w * 0.5);
+      const cy = Math.round(h * 0.465);
+      const minDim = Math.min(w, h);
+      const pNorm = clampNum(sanctuaryDisplayPct / 100, 0, 1);
+      const res = smoothstepNum(0.28, 0.92, pNorm);
+
+      // 1. Deep Sanctuary Ocean-Night Radial Gradient (matches splash_sanctuary_ripple.gdshader)
+      const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w * 0.68, h * 0.72));
+      bgGrad.addColorStop(0.0, "#154256");
+      bgGrad.addColorStop(0.48, "#0a212d");
+      bgGrad.addColorStop(1.0, "#050e15");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle twinkling abyss starlight
+      for (let i = 0; i < sanctuaryStars.length; i++) {
+        const st = sanctuaryStars[i];
+        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.8 + st.ph));
+        ctx.fillStyle = "rgba(140, 224, 255, " + (tw * 0.34).toFixed(3) + ")";
+        ctx.fillRect(Math.round(st.u * w), Math.round(st.v * h), st.sz, st.sz);
+      }
+
+      // 2. Central Crystal Sanctuary Aura Bloom
+      const auraR = Math.max(120, minDim * 0.44);
+      const auraAlpha = 0.24 + 0.34 * res;
+      const auraGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, auraR);
+      auraGrad.addColorStop(0.0, "rgba(56, 209, 240, " + auraAlpha.toFixed(3) + ")");
+      auraGrad.addColorStop(0.55, "rgba(48, 184, 224, " + (auraAlpha * 0.32).toFixed(3) + ")");
+      auraGrad.addColorStop(1.0, "rgba(48, 184, 224, 0)");
+      ctx.fillStyle = auraGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Perspective Floor Concentric Resonance Rings
+      const floorCy = cy + h * 0.118;
+      const floorMaxR = minDim * 0.56;
+      const ringStrength = Math.max(0.18, res);
+      const fGlowR = Math.max(36, floorMaxR * 0.42);
+      ctx.save();
+      ctx.translate(cx, floorCy);
+      ctx.scale(1, 1 / 3.25);
+      const fgGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, fGlowR);
+      fgGrad.addColorStop(0.0, "rgba(61, 214, 245, " + (0.24 * ringStrength).toFixed(3) + ")");
+      fgGrad.addColorStop(1.0, "rgba(61, 214, 245, 0)");
+      ctx.fillStyle = fgGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, fGlowR, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 3; i++) {
+        const phase = (t * 0.56 + i / 3) % 1.0;
+        const rad = 36 + (floorMaxR - 36) * phase;
+        const fade = (1 - phase) * smoothstepNum(0, 0.14, phase);
+        const alpha = fade * ringStrength * 0.72;
+        if (alpha > 0.01) {
+          ctx.strokeStyle = "rgba(97, 240, 255, " + alpha.toFixed(3) + ")";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 4. Rising Sanctuary Dewdrop Motes (Back layer)
+      for (let i = 0; i < sanctuaryMotes.length; i++) {
+        const m = sanctuaryMotes[i];
+        const mx = m.u * w + Math.sin(t * 1.25 + m.ph) * 12;
+        const my = m.v * h;
+        const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.4 + m.ph));
+        const rgb = m.warm ? "255, 240, 168" : "148, 242, 255";
+        ctx.fillStyle = "rgba(" + rgb + ", " + (glow * 0.22).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(mx, my, m.sz * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(" + rgb + ", " + (glow * 0.85).toFixed(3) + ")";
+        ctx.fillRect(Math.round(mx - m.sz * 0.5), Math.round(my - m.sz * 0.5), m.sz, m.sz);
+      }
+
+      // 5. Floating Pixel Goddess Islet + Depth-Sorted Orbiting Fireflies
+      const isletW = Math.round(clampNum(minDim * 0.36, 176, 290));
+      const aspect = (goddessReady && goddessImg.naturalHeight > 0)
+        ? (goddessImg.naturalWidth / goddessImg.naturalHeight)
+        : 1.038;
+      const isletH = Math.round(isletW / Math.max(0.5, aspect));
+      const bob = Math.round(Math.sin(t * 2.5) * 4.5);
+
+      drawSanctuaryWisps(ctx, cx, cy, isletW, isletH, t, res, false);
+      if (goddessReady) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          goddessImg,
+          Math.round(cx - isletW * 0.5),
+          Math.round(cy - isletH * 0.5 + bob),
+          isletW,
+          isletH
+        );
+      }
+      drawSanctuaryWisps(ctx, cx, cy, isletW, isletH, t, res, true);
+
+      // 6. Subtle bottom contrast band for slim progress line
+      const botGrad = ctx.createLinearGradient(0, h * 0.76, 0, h);
+      botGrad.addColorStop(0.0, "rgba(3, 10, 16, 0)");
+      botGrad.addColorStop(1.0, "rgba(3, 10, 16, 0.52)");
+      ctx.fillStyle = botGrad;
+      ctx.fillRect(0, h * 0.76, w, h * 0.24);
+
+      ctx.restore();
+    }
+
+    sanctuaryRaf = window.requestAnimationFrame(renderSanctuaryFrame);
+  }
+
+  function openSanctuaryLoader() {
+    if (sanctuaryFallbackTimer) {
+      clearTimeout(sanctuaryFallbackTimer);
+      sanctuaryFallbackTimer = 0;
+    }
+    if (gateHideTimer) {
+      clearTimeout(gateHideTimer);
+      gateHideTimer = 0;
+    }
+    sanctuaryHandoffDone = false;
+    sanctuaryActive = true;
+    sanctuaryStartTs = 0;
+    sanctuaryLastTs = 0;
+    sanctuaryTargetPct = 2;
+    sanctuaryDisplayPct = 1;
+    sanctuaryCustomHint = "";
+    syncStageLayout();
+    updateSanctuaryProgressUi(1);
+    if (sanctuaryBackdrop) {
+      sanctuaryBackdrop.classList.remove("dismissed");
+      sanctuaryBackdrop.classList.add("active");
+    }
+    if (sanctuaryLoader) {
+      sanctuaryLoader.classList.remove("dismissed");
+      sanctuaryLoader.classList.add("active");
+    }
+    gateHideTimer = setTimeout(function () {
+      if (sanctuaryActive) gate.classList.add("hidden");
+    }, 260);
+    if (sanctuaryRaf) window.cancelAnimationFrame(sanctuaryRaf);
+    sanctuaryRaf = window.requestAnimationFrame(renderSanctuaryFrame);
+  }
+
+  function finishSanctuaryHandoff() {
+    if (sanctuaryHandoffDone) return;
+    sanctuaryHandoffDone = true;
+    if (sanctuaryFallbackTimer) {
+      clearTimeout(sanctuaryFallbackTimer);
+      sanctuaryFallbackTimer = 0;
+    }
+    if (gateHideTimer) {
+      clearTimeout(gateHideTimer);
+      gateHideTimer = 0;
+    }
+    sanctuaryActive = false;
+    if (sanctuaryRaf) {
+      window.cancelAnimationFrame(sanctuaryRaf);
+      sanctuaryRaf = 0;
+    }
+    canvas.classList.add("instant", "ready");
+    gate.classList.add("hidden");
+    if (sanctuaryLoader) {
+      sanctuaryLoader.classList.remove("active");
+      sanctuaryLoader.classList.add("dismissed");
+    }
+    if (sanctuaryBackdrop) {
+      sanctuaryBackdrop.classList.remove("active");
+      sanctuaryBackdrop.classList.add("dismissed");
+    }
+    scheduleLayoutSync();
+    canvas.focus();
+  }
+
+  function cancelSanctuaryLoader() {
+    if (sanctuaryFallbackTimer) {
+      clearTimeout(sanctuaryFallbackTimer);
+      sanctuaryFallbackTimer = 0;
+    }
+    if (gateHideTimer) {
+      clearTimeout(gateHideTimer);
+      gateHideTimer = 0;
+    }
+    sanctuaryActive = false;
+    if (sanctuaryRaf) {
+      window.cancelAnimationFrame(sanctuaryRaf);
+      sanctuaryRaf = 0;
+    }
+    if (sanctuaryLoader) {
+      sanctuaryLoader.classList.remove("active", "dismissed");
+    }
+    if (sanctuaryBackdrop) {
+      sanctuaryBackdrop.classList.remove("active", "dismissed");
+    }
+    gate.classList.remove("hidden");
+  }
+
+  window.__chSetSanctuaryPrewarm = function (done, total) {
+    if (!sanctuaryActive || sanctuaryHandoffDone) return;
+    const nTotal = Math.max(1, Number(total) || 1);
+    const nDone = clampNum(Number(done) || 0, 0, nTotal);
+    const ratio = nDone / nTotal;
+    sanctuaryTargetPct = Math.max(sanctuaryTargetPct, Math.round(88 + ratio * 11));
+    sanctuaryCustomHint = nDone < nTotal
+      ? ("섬 친구들 깨우는 중 · " + nDone + "/" + nTotal)
+      : "실리아투스 섬으로 건너가는 중";
+  };
+
+  window.__chOnGodotSplashReady = finishSanctuaryHandoff;
+
+  // =========================================================================
+  // Unconditional Automatic Landscape Lock (Hardware Fullscreen/Lock +
+  // Seamless 90deg Virtual Landscape Stage with Exact Touch/Mouse Remapping)
+  // =========================================================================
+  let isRotated = false;
+  let gameStarted = false;
+  let stageW = 1280;
+  let stageH = 720;
+  let stageLeft = 0;
+  let stageTop = 0;
+  let viewW = 1280;
+  let viewH = 720;
+
+  function isMobileTouch() {
+    return (
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      "ontouchstart" in window ||
+      (navigator.maxTouchPoints || 0) > 0
+    );
+  }
+
+  function requestNativeLandscape() {
+    if (!isMobileTouch()) return;
+    try {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (req) {
+        const p = req.call(el, { navigationUI: "hide" });
+        if (p && typeof p.then === "function") {
+          p.then(function () {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock("landscape").catch(function () {});
+            }
+            setTimeout(syncStageLayout, 80);
+          }).catch(function () {});
+        }
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(function () {});
+      }
+    } catch (_err) {}
+  }
+
+  function syncStageLayout() {
+    const prevRotated = isRotated;
+    const vvp = window.visualViewport;
+    const vw = Math.max(1, Math.round(vvp ? vvp.width : window.innerWidth));
+    const vh = Math.max(1, Math.round(vvp ? vvp.height : window.innerHeight));
+    const vOffX = vvp ? vvp.offsetLeft : 0;
+    const vOffY = vvp ? vvp.offsetTop : 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+    viewW = vw;
+    viewH = vh;
+
+    if (vw >= vh) {
+      // Native landscape (desktop or horizontally held / orientation-locked phone)
+      isRotated = false;
+      stageW = vw;
+      stageH = vh;
+      stageLeft = vOffX;
+      stageTop = vOffY;
+      canvas.style.left = stageLeft + "px";
+      canvas.style.top = stageTop + "px";
+      canvas.style.width = stageW + "px";
+      canvas.style.height = stageH + "px";
+      canvas.style.transform = "none";
+    } else if (isMobileTouch()) {
+      // Portrait mobile/tablet fallback (iOS Safari, KakaoTalk, portrait-locked Android):
+      // Automatically rotate stage +90deg CW to fill 100% of screen in true landscape!
+      isRotated = true;
+      stageW = vh;
+      stageH = vw;
+      stageLeft = vOffX;
+      stageTop = vOffY;
+      canvas.style.left = (vOffX + vw * 0.5) + "px";
+      canvas.style.top = (vOffY + vh * 0.5) + "px";
+      canvas.style.width = stageW + "px";
+      canvas.style.height = stageH + "px";
+      canvas.style.transform = "translate(-50%, -50%) rotate(90deg)";
+    } else {
+      // Narrow vertical desktop window: keep clean centered 16:9 landscape stage (never vertical UI)
+      isRotated = false;
+      stageW = vw;
+      stageH = Math.max(1, Math.round(vw * 9 / 16));
+      stageLeft = vOffX;
+      stageTop = vOffY + Math.round((vh - stageH) * 0.5);
+      canvas.style.left = stageLeft + "px";
+      canvas.style.top = stageTop + "px";
+      canvas.style.width = stageW + "px";
+      canvas.style.height = stageH + "px";
+      canvas.style.transform = "none";
+    }
+
+    const bw = Math.max(320, Math.round(stageW * dpr));
+    const bh = Math.max(180, Math.round(stageH * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    if (prevRotated !== isRotated && typeof flushAllCanvasTouches === "function") {
+      flushAllCanvasTouches();
+    }
+    updateDeviceMetrics(vw, vh);
+    syncSanctuaryDom();
+  }
+
+  const safeProbeEl = document.getElementById("ch-safe-probe");
+  window.__CH_DEVICE_METRICS__ = {
+    isMobileTouch: false,
+    isPhone: false,
+    shortSideCssPx: 720,
+    stageW: 1280,
+    stageH: 720,
+    safeLeft: 0,
+    safeRight: 0,
+    safeTop: 0,
+    safeBottom: 0,
+    isRotated: false
+  };
+
+  function updateDeviceMetrics(vw, vh) {
+    const mobile = isMobileTouch();
+    const shortSide = Math.min(vw, vh);
+    const coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isPhone = mobile && (coarse ? shortSide <= 540 : shortSide <= 480);
+    let rawTop = 0, rawRight = 0, rawBottom = 0, rawLeft = 0;
+    if (safeProbeEl && window.getComputedStyle) {
+      const cs = window.getComputedStyle(safeProbeEl);
+      rawTop = parseFloat(cs.paddingTop) || 0;
+      rawRight = parseFloat(cs.paddingRight) || 0;
+      rawBottom = parseFloat(cs.paddingBottom) || 0;
+      rawLeft = parseFloat(cs.paddingLeft) || 0;
+    }
+    let sL = rawLeft, sR = rawRight, sT = rawTop, sB = rawBottom;
+    if (isRotated) {
+      // +90deg CW virtual landscape: physical top -> logical right, physical bottom -> logical left,
+      // physical left -> logical top, physical right -> logical bottom.
+      sL = rawBottom;
+      sR = rawTop;
+      sT = rawLeft;
+      sB = rawRight;
+    }
+    window.__CH_DEVICE_METRICS__ = {
+      isMobileTouch: mobile,
+      isPhone: isPhone,
+      shortSideCssPx: shortSide,
+      stageW: stageW,
+      stageH: stageH,
+      safeLeft: sL,
+      safeRight: sR,
+      safeTop: sT,
+      safeBottom: sB,
+      isRotated: isRotated
+    };
+  }
+
+  window.__chGetDeviceMetricsJson = function () {
+    try {
+      return JSON.stringify(window.__CH_DEVICE_METRICS__ || {});
+    } catch (_e) {
+      return "{}";
+    }
+  };
+
+  // Override canvas.getBoundingClientRect ONLY while virtually rotated so Godot's
+  // computePosition() maps remapped local landscape coords (0..stageW, 0..stageH) with 0px error.
+  const nativeGetRect = canvas.getBoundingClientRect.bind(canvas);
+  canvas.getBoundingClientRect = function () {
+    if (!isRotated) return nativeGetRect();
+    return {
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: stageW,
+      height: stageH,
+      right: stageW,
+      bottom: stageH,
+      toJSON: function () {
+        return { x: 0, y: 0, left: 0, top: 0, width: stageW, height: stageH, right: stageW, bottom: stageH };
+      }
+    };
+  };
+
+  function mapScreenToRotated(sx, sy) {
+    // Inverse of +90deg CW rotation centered in (stageLeft..stageLeft+viewW, stageTop..stageTop+viewH):
+    //   u (landscape X) = sy - stageTop
+    //   v (landscape Y) = viewW - (sx - stageLeft)
+    return [sy - stageTop, viewW - (sx - stageLeft)];
+  }
+
+  function mapTouchList(list) {
+    const out = [];
+    if (!list) return out;
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      const pt = mapScreenToRotated(t.clientX, t.clientY);
+      out.push({
+        identifier: t.identifier,
+        clientX: pt[0],
+        clientY: pt[1],
+        pageX: pt[0],
+        pageY: pt[1],
+        screenX: t.screenX,
+        screenY: t.screenY,
+        radiusX: t.radiusY || 0,
+        radiusY: t.radiusX || 0,
+        force: t.force || 0,
+        target: canvas
+      });
+    }
+    return out;
+  }
+
+  window.__chActiveTouchCount = 0;
+  const activeCanvasTouches = new Map();
+
+  function snapshotTouch(t, rotated) {
+    if (rotated) {
+      const pt = mapScreenToRotated(t.clientX, t.clientY);
+      return {
+        identifier: t.identifier,
+        clientX: pt[0],
+        clientY: pt[1],
+        pageX: pt[0],
+        pageY: pt[1],
+        screenX: t.screenX,
+        screenY: t.screenY,
+        radiusX: t.radiusY || 0,
+        radiusY: t.radiusX || 0,
+        force: t.force || 0,
+        target: canvas
+      };
+    }
+    return {
+      identifier: t.identifier,
+      clientX: t.clientX,
+      clientY: t.clientY,
+      pageX: t.pageX,
+      pageY: t.pageY,
+      screenX: t.screenX,
+      screenY: t.screenY,
+      radiusX: t.radiusX || 0,
+      radiusY: t.radiusY || 0,
+      force: t.force || 0,
+      target: canvas
+    };
+  }
+
+  function dispatchSyntheticTouchCancel(touchList) {
+    if (!touchList || !touchList.length) return;
+    const synth = new Event("touchcancel", { bubbles: true, cancelable: true });
+    synth.__chRemapped = true;
+    synth.__chSyntheticCancel = true;
+    synth.changedTouches = touchList;
+    synth.touches = [];
+    synth.targetTouches = [];
+    canvas.dispatchEvent(synth);
+  }
+
+  function flushAllCanvasTouches() {
+    window.__chActiveTouchCount = 0;
+    if (!activeCanvasTouches.size) return;
+    const orphans = Array.from(activeCanvasTouches.values());
+    activeCanvasTouches.clear();
+    if (gameStarted) {
+      dispatchSyntheticTouchCancel(orphans);
+    }
+  }
+
+  ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (e.__chRemapped || e.__chSyntheticCancel) return;
+      if (type === "touchstart" && window.__chResumeAudio) {
+        window.__chResumeAudio();
+      }
+      const isEnd = (type === "touchend" || type === "touchcancel");
+      const liveTouches = e.touches || [];
+      const changed = e.changedTouches || [];
+      window.__chActiveTouchCount = liveTouches.length;
+
+      // Reconcile any orphaned OS touches whose touchend/touchcancel was dropped by the browser.
+      const liveIds = new Set();
+      for (let i = 0; i < liveTouches.length; i++) liveIds.add(liveTouches[i].identifier);
+      const changedIds = new Set();
+      for (let i = 0; i < changed.length; i++) changedIds.add(changed[i].identifier);
+      const orphans = [];
+      activeCanvasTouches.forEach(function (desc, id) {
+        if (!liveIds.has(id) && !(isEnd && changedIds.has(id))) {
+          orphans.push(desc);
+          activeCanvasTouches.delete(id);
+        }
+      });
+      if (gameStarted && orphans.length) {
+        dispatchSyntheticTouchCancel(orphans);
+      }
+
+      const endedTracked = [];
+      if (type === "touchstart" && e.target === canvas) {
+        for (let i = 0; i < changed.length; i++) {
+          activeCanvasTouches.set(changed[i].identifier, snapshotTouch(changed[i], isRotated));
+        }
+      } else if (type === "touchmove") {
+        for (let i = 0; i < changed.length; i++) {
+          if (activeCanvasTouches.has(changed[i].identifier)) {
+            activeCanvasTouches.set(changed[i].identifier, snapshotTouch(changed[i], isRotated));
+          }
+        }
+      } else if (isEnd) {
+        for (let i = 0; i < changed.length; i++) {
+          if (activeCanvasTouches.has(changed[i].identifier)) {
+            activeCanvasTouches.delete(changed[i].identifier);
+            endedTracked.push(snapshotTouch(changed[i], isRotated));
+          }
+        }
+      }
+
+      if (!gameStarted) return;
+      if (!isRotated) {
+        // Godot only binds touchend/touchcancel on canvas; forward releases that ended off-canvas.
+        if (isEnd && e.target !== canvas && endedTracked.length) {
+          dispatchSyntheticTouchCancel(endedTracked);
+        }
+        return;
+      }
+      if (e.target !== canvas) {
+        if (isEnd && endedTracked.length) {
+          dispatchSyntheticTouchCancel(endedTracked);
+        }
+        return;
+      }
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+      const synth = new Event(type, { bubbles: true, cancelable: true });
+      synth.__chRemapped = true;
+      synth.changedTouches = mapTouchList(e.changedTouches);
+      synth.touches = mapTouchList(e.touches);
+      synth.targetTouches = mapTouchList(e.targetTouches);
+      canvas.dispatchEvent(synth);
+    }, { capture: true, passive: false });
+  });
+
+  window.addEventListener("blur", flushAllCanvasTouches);
+  window.addEventListener("pagehide", flushAllCanvasTouches);
+  window.addEventListener("orientationchange", flushAllCanvasTouches);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) flushAllCanvasTouches();
+  });
+
+  ["mousedown", "mousemove", "mouseup"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (type === "mousedown" && window.__chResumeAudio) {
+        window.__chResumeAudio();
+      }
+      if (!isRotated || !gameStarted || e.__chRemapped) return;
+      if (type === "mousedown" && e.target !== canvas) return;
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+      const pt = mapScreenToRotated(e.clientX, e.clientY);
+      const synth = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: pt[0],
+        clientY: pt[1],
+        button: e.button,
+        buttons: e.buttons,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey
+      });
+      if (type === "mousemove") {
+        try {
+          Object.defineProperty(synth, "movementX", { value: e.movementY || 0 });
+          Object.defineProperty(synth, "movementY", { value: -(e.movementX || 0) });
+        } catch (_err) {}
+      }
+      synth.__chRemapped = true;
+      canvas.dispatchEvent(synth);
+    }, true);
+  });
+
+  ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (type === "pointerdown" && window.__chResumeAudio) {
+        window.__chResumeAudio();
+      }
+      if (!isRotated || !gameStarted || e.__chRemapped) return;
+      if (type === "pointerdown" && e.target !== canvas) return;
+      e.stopImmediatePropagation();
+      if (type !== "pointermove" && e.cancelable) e.preventDefault();
+      const pt = mapScreenToRotated(e.clientX, e.clientY);
+      const synth = new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: pt[0],
+        clientY: pt[1],
+        button: e.button,
+        buttons: e.buttons,
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        pressure: e.pressure,
+        isPrimary: e.isPrimary,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey
+      });
+      if (type === "pointermove") {
+        try {
+          Object.defineProperty(synth, "movementX", { value: e.movementY || 0 });
+          Object.defineProperty(synth, "movementY", { value: -(e.movementX || 0) });
+        } catch (_err) {}
+      }
+      synth.__chRemapped = true;
+      canvas.dispatchEvent(synth);
+    }, true);
+  });
+
+  window.addEventListener("wheel", function (e) {
+    if (!isRotated || !gameStarted || e.__chRemapped) return;
+    if (e.target !== canvas) return;
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault();
+    const pt = mapScreenToRotated(e.clientX, e.clientY);
+    const synth = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      clientX: pt[0],
+      clientY: pt[1],
+      deltaX: e.deltaY,
+      deltaY: -e.deltaX,
+      deltaZ: e.deltaZ,
+      deltaMode: e.deltaMode,
+      shiftKey: e.shiftKey,
+      ctrlKey: e.ctrlKey,
+      altKey: e.altKey,
+      metaKey: e.metaKey
+    });
+    synth.__chRemapped = true;
+    canvas.dispatchEvent(synth);
+  }, { capture: true, passive: false });
+
+  function scheduleLayoutSync() {
+    syncStageLayout();
+    setTimeout(syncStageLayout, 140);
+    setTimeout(syncStageLayout, 380);
+    setTimeout(syncStageLayout, 720);
+  }
+  window.addEventListener("resize", scheduleLayoutSync);
+  window.addEventListener("orientationchange", scheduleLayoutSync);
+  document.addEventListener("fullscreenchange", scheduleLayoutSync);
+  document.addEventListener("webkitfullscreenchange", scheduleLayoutSync);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncStageLayout);
+    window.visualViewport.addEventListener("scroll", syncStageLayout);
+  }
+  syncStageLayout();
+
+  function b64ToBytes(str) {
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function setError(text) {
+    msgEl.className = "msg";
+    msgEl.textContent = text;
+    card.classList.remove("shake");
+    void card.offsetWidth;
+    card.classList.add("shake");
+  }
+
+  function setInfo(text) {
+    msgEl.className = "msg info";
+    msgEl.textContent = text;
+  }
+
+  function setProgress(pct, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    sanctuaryTargetPct = Math.max(sanctuaryTargetPct, clamped);
+    if (!sanctuaryActive) {
+      progressWrap.classList.add("active");
+      progressFill.style.width = clamped + "%";
+      progressText.textContent = label + " (" + clamped + "%)";
+    }
+  }
+
+  toggleEye.addEventListener("click", function () {
+    const isPw = pwInput.type === "password";
+    pwInput.type = isPw ? "text" : "password";
+    toggleEye.textContent = isPw ? "숨김" : "보기";
+    pwInput.focus();
+  });
+
+  async function deriveKey(password, saltBytes) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: saltBytes,
+        iterations: PLAYTEST_META.iterations,
+        hash: "SHA-256"
+      },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+  }
+
+  async function fetchWithProgress(url, expectedBytes, onBytes) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      throw new Error("파일 다운로드 실패 (" + res.status + ")");
+    }
+    if (!res.body || !res.body.getReader) {
+      const buf = await res.arrayBuffer();
+      onBytes(buf.byteLength, expectedBytes || buf.byteLength);
+      return new Uint8Array(buf);
+    }
+    const reader = res.body.getReader();
+    const chunks = [];
+    let received = 0;
+    const total = Number(res.headers.get("content-length")) || expectedBytes || 0;
+    while (true) {
+      const step = await reader.read();
+      if (step.done) break;
+      chunks.push(step.value);
+      received += step.value.byteLength;
+      onBytes(received, total || received);
+    }
+    const joined = new Uint8Array(received);
+    let offset = 0;
+    for (const c of chunks) {
+      joined.set(c, offset);
+      offset += c.byteLength;
+    }
+    return joined;
+  }
+
+  if (!window.crypto || !window.crypto.subtle) {
+    setError("보안 연결(HTTPS)에서만 암호화를 해제할 수 있어요.");
+    enterBtn.disabled = true;
+    return;
+  }
+
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length !== 0) {
+    setError("이 브라우저에서 WebGL2/WASM 기능을 지원하지 않아요: " + missing.join(", "));
+    enterBtn.disabled = true;
+    return;
+  }
+
+  let busy = false;
+  form.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    if (busy) return;
+    const pw = pwInput.value.trim();
+    if (!pw) {
+      setError("비밀번호를 입력해 주세요.");
+      return;
+    }
+    busy = true;
+    // Unlock WebAudio and request native fullscreen landscape synchronously inside the trusted submit gesture!
+    if (window.__chResumeAudio) window.__chResumeAudio();
+    requestNativeLandscape();
+    enterBtn.disabled = true;
+    pwInput.blur();
+    pwInput.disabled = true;
+    scheduleLayoutSync();
+    setInfo("비밀번호 확인 중...");
+
+    try {
+      const salt = b64ToBytes(PLAYTEST_META.salt);
+      const key = await deriveKey(pw, salt);
+
+      // 1. Fast cryptographic canary verification (rejects wrong password before downloading game pack)
+      try {
+        const canaryBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: b64ToBytes(PLAYTEST_META.canaryIv) },
+          key,
+          b64ToBytes(PLAYTEST_META.canaryCt)
+        );
+        const canaryStr = new TextDecoder().decode(canaryBuf);
+        if (canaryStr !== "CREST_HOUSE_PLAYTEST_OK_V1") {
+          throw new Error("canary mismatch");
+        }
+      } catch (_authErr) {
+        setError("비밀번호가 맞지 않아요. 다시 확인해 주세요.");
+        busy = false;
+        enterBtn.disabled = false;
+        pwInput.disabled = false;
+        pwInput.select();
+        return;
+      }
+
+      openSanctuaryLoader();
+      setProgress(4, "엔진 및 리소스 다운로드");
+
+      let pckLoaded = 0;
+      let wasmLoaded = 0;
+      const totalExpected = PLAYTEST_META.encSize + PLAYTEST_META.wasmSize;
+      function updateDownloadBar() {
+        const ratio = (pckLoaded + wasmLoaded) / Math.max(1, totalExpected);
+        setProgress(5 + ratio * 67, "게임 섬 다운로드 중");
+      }
+
+      GODOT_CONFIG.onProgress = function (current, total) {
+        if (total > 0) {
+          wasmLoaded = Math.min(PLAYTEST_META.wasmSize, current);
+          updateDownloadBar();
+        }
+      };
+      const engine = new Engine(GODOT_CONFIG);
+
+      // 2. Download encrypted .pck and Godot WASM engine in parallel
+      const encPromise = fetchWithProgress(
+        "game.pck.enc?v=" + encodeURIComponent(PLAYTEST_META.buildId),
+        PLAYTEST_META.encSize,
+        function (cur) {
+          pckLoaded = cur;
+          updateDownloadBar();
+        }
+      );
+
+      const wasmPromise = engine.init("index");
+
+      const results = await Promise.all([encPromise, wasmPromise]);
+      const encBytes = results[0];
+      wasmLoaded = PLAYTEST_META.wasmSize;
+      setProgress(76, "암호화 해제 중");
+
+      // 3. Parse header [CHPW (4B) | salt (16B) | iv (12B) | ciphertext+tag] & AES-256-GCM decrypt
+      if (encBytes.byteLength < 32 ||
+          encBytes[0] !== 0x43 || encBytes[1] !== 0x48 || encBytes[2] !== 0x50 || encBytes[3] !== 0x57) {
+        throw new Error("손상된 게임 패키지입니다.");
+      }
+      const pckIv = encBytes.slice(20, 32);
+      const pckCt = encBytes.slice(32);
+      const decryptedPck = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: pckIv },
+        key,
+        pckCt
+      );
+
+      setProgress(84, "게코 섬 시작 중");
+      syncStageLayout();
+      await engine.preloadFile(decryptedPck, "index.pck");
+      setProgress(88, "게코 섬 시작 중");
+      await engine.start({
+        args: ["--main-pack", "index.pck"],
+        canvas: canvas
+      });
+
+      gameStarted = true;
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) {
+        canvas.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+      });
+      // Godot's TitleSplash(from_web_loader=true) prewarms island geckos & shaders (<= 6s cap)
+      // and calls __chOnGodotSplashReady right after its first matching frame paints.
+      sanctuaryFallbackTimer = setTimeout(finishSanctuaryHandoff, 8500);
+    } catch (err) {
+      console.error(err);
+      cancelSanctuaryLoader();
+      setError("실행 중 오류가 발생했어요: " + (err && err.message ? err.message : String(err)));
+      busy = false;
+      enterBtn.disabled = false;
+      pwInput.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
